@@ -1,0 +1,65 @@
+document.addEventListener("DOMContentLoaded", () => {
+    const searchBtn = document.getElementById("search-btn");
+    const searchInput = document.getElementById("search-input");
+    const mealContainer = document.getElementById("meal-container");
+    const mealTemplate = document.getElementById("meal-template");
+
+    // Event listener for search button
+    searchBtn.addEventListener("click", () => {
+        const query = searchInput.value.trim();
+        if (query) {
+            fetchMeals(query);
+        } else {
+            alert("Please enter an ingredient!");
+        }
+    });
+
+    // Function to fetch meals from TheMealDB API
+    function fetchMeals(ingredient) {
+        fetch(`https://www.themealdb.com/api/json/v1/1/filter.php?i=${ingredient}`)
+            .then(response => response.json())
+            .then(data => displayMeals(data.meals))
+            .catch(error => console.error("Error fetching data:", error));
+    }
+
+    // Function to display meals
+    function displayMeals(meals) {
+        mealContainer.innerHTML = ""; // Clear old results
+
+        if (!meals) {
+            mealContainer.innerHTML = "<p>No meals found!</p>";
+            return;
+        }
+
+        meals.forEach(meal => {
+            let mealClone = mealTemplate.cloneNode(true);
+            mealClone.classList.remove("hidden");
+
+            // Update meal details
+            mealClone.querySelector(".meal-img img").src = meal.strMealThumb;
+            mealClone.querySelector(".meal-title").textContent = meal.strMeal;
+            mealClone.querySelector(".recipe-btn").dataset.id = meal.idMeal;
+
+            // Add event listener for recipe button
+            mealClone.querySelector(".recipe-btn").addEventListener("click", () => {
+                fetchRecipe(meal.idMeal);
+            });
+
+            // Append meal to the container
+            mealContainer.appendChild(mealClone);
+        });
+    }
+
+    // Function to fetch and display meal recipe
+    function fetchRecipe(mealId) {
+        fetch(`https://www.themealdb.com/api/json/v1/1/lookup.php?i=${mealId}`)
+            .then(response => response.json())
+            .then(data => showRecipePopup(data.meals[0]))
+            .catch(error => console.error("Error fetching recipe:", error));
+    }
+
+    // Function to show recipe popup
+    function showRecipePopup(meal) {
+        alert(`Recipe for ${meal.strMeal}:\n\n${meal.strInstructions}`);
+    }
+});
